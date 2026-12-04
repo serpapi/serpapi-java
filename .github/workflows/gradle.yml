@@ -25,6 +25,8 @@ jobs:
       run: chmod +x gradlew
     - name: Build with Gradle
       uses: gradle/actions/setup-gradle@v3
+    - name: check version references
+      run: ./gradlew checkVersionReferences
     - name: test
       run: ./gradlew test
       env:

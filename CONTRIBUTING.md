@@ -41,4 +41,10 @@ Build (use the wrapper):
 ./gradlew build
 ```
 
-The main library JAR is under build/libs/ (for example serpapi-1.1.0.jar, name follows version in build.gradle). Copy it into your project’s lib/ directory if you are not using Maven/Gradle dependency resolution.
+The main library JAR is under build/libs/ (`serpapi-<version>.jar`, where `<version>` is the `version` in gradle.properties). Copy it into your project’s lib/ directory if you are not using Maven/Gradle dependency resolution.
+
+## Releasing
+
+The library version lives only in `gradle.properties` (`version=…`); `build.gradle` and `demo/build.gradle` read it from there.
+To release, change it there, then update every install snippet in `README.md` (Gradle, Maven and the migration example).
+`./gradlew checkVersionReferences` (run in CI and by `make release`) fails if any snippet still names another version.
