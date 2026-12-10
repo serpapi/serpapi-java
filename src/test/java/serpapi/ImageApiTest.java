@@ -100,6 +100,7 @@ public class ImageApiTest {
       SerpApiHttp http = new SerpApiHttp("/image");
       Map<String, String> fields = new HashMap<>();
       fields.put("api_key", "test-key");
+      fields.put("image", "ignored-text");
 
       assertTrue(http.postMultipart(fields, image).contains("local-test"));
       assertTrue(contentType.get().startsWith("multipart/form-data; boundary="));
@@ -107,6 +108,9 @@ public class ImageApiTest {
       assertTrue(requestBody.get().contains("name=\"image\"; filename=\"image\""));
       assertTrue(requestBody.get().contains("Content-Type: application/octet-stream"));
       assertTrue(requestBody.get().contains("fake-png-data"));
+      assertFalse(requestBody.get().contains("ignored-text"));
+      assertEquals(requestBody.get().indexOf("form-data; name=\"image\""),
+          requestBody.get().lastIndexOf("form-data; name=\"image\""));
     } finally {
       SerpApiHttp.BACKEND = originalBackend;
       server.stop(0);

@@ -118,6 +118,9 @@ public class SerpApiHttp {
     List<HttpRequest.BodyPublisher> parts = new ArrayList<>();
     for (Map.Entry<String, String> field : parameter.entrySet()) {
       validateMultipartToken(field.getKey(), "field name");
+      if ("image".equals(field.getKey())) {
+        continue;
+      }
       String part = "--" + boundary + "\r\n"
           + "Content-Disposition: form-data; name=\"" + escapeQuoted(field.getKey()) + "\"\r\n\r\n"
           + (field.getValue() == null ? "" : field.getValue()) + "\r\n";
