@@ -106,7 +106,7 @@ public class SerpApiHttp {
    * @return HTTP response body
    * @throws SerpApiException wraps error or connection failures
    */
-public String postMultipart(Map<String, String> parameter, byte[] image)
+  public String postMultipart(Map<String, String> parameter, byte[] image)
       throws SerpApiException {
     if (parameter == null) {
       throw new IllegalArgumentException("parameter must not be null");
