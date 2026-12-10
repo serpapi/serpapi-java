@@ -99,36 +99,55 @@ public class SerpApiHttp {
   }
 
   /**
-   * Upload image data as a multipart/form-data request.
+   * Upload image data as a multipart/form-data POST request.
    *
-   * @param parameter multipart text fields
+   * <p>The image goes in the {@code image} field under {@code filename}; every
+   * entry of {@code parameter} is sent as a text field, except {@code image},
+   * which would duplicate the file part. Field names and the filename are
+   * escaped like browsers do (WHATWG): {@code "}, CR and LF are
+   * percent-encoded.</p>
+   *
+   * <p>The path is passed per call, so concurrent uploads and searches on a
+   * shared client do not interfere.</p>
+   *
+   * @param path backend HTTP path, such as {@code /image}
+   * @param parameter multipart text fields, such as {@code api_key}
    * @param image raw image data
+   * @param filename uploaded file name; {@code "image"} when null or empty
    * @return HTTP response body
-   * @throws SerpApiException wraps error or connection failures
+   * @throws SerpApiException on a non-200 response or a connection failure
    */
-  public String postMultipart(Map<String, String> parameter, byte[] image)
+  public String postMultipart(String path, Map<String, String> parameter, byte[] image, String filename)
       throws SerpApiException {
+    if (path == null) {
+      throw new IllegalArgumentException("path must not be null");
+    }
     if (parameter == null) {
       throw new IllegalArgumentException("parameter must not be null");
     }
     if (image == null) {
       throw new IllegalArgumentException("image must not be null");
     }
+    if (filename == null || filename.isEmpty()) {
+      filename = "image";
+    }
     String boundary = "----SerpApiJava" + UUID.randomUUID();
     List<HttpRequest.BodyPublisher> parts = new ArrayList<>();
     for (Map.Entry<String, String> field : parameter.entrySet()) {
-      validateMultipartToken(field.getKey(), "field name");
+      if (field.getKey() == null) {
+        throw new IllegalArgumentException("field name must not be null");
+      }
       if ("image".equals(field.getKey())) {
         continue;
       }
       String part = "--" + boundary + "\r\n"
-          + "Content-Disposition: form-data; name=\"" + escapeQuoted(field.getKey()) + "\"\r\n\r\n"
+          + "Content-Disposition: form-data; name=\"" + escapeMultipartName(field.getKey()) + "\"\r\n\r\n"
           + (field.getValue() == null ? "" : field.getValue()) + "\r\n";
       parts.add(HttpRequest.BodyPublishers.ofByteArray(part.getBytes(StandardCharsets.UTF_8)));
     }
 
     String imageHeader = "--" + boundary + "\r\n"
-        + "Content-Disposition: form-data; name=\"image\"; filename=\"image\"\r\n"
+        + "Content-Disposition: form-data; name=\"image\"; filename=\"" + escapeMultipartName(filename) + "\"\r\n"
         + "Content-Type: application/octet-stream\r\n\r\n";
     parts.add(HttpRequest.BodyPublishers.ofByteArray(imageHeader.getBytes(StandardCharsets.UTF_8)));
     parts.add(HttpRequest.BodyPublishers.ofByteArray(image));
@@ -157,14 +176,13 @@ public class SerpApiHttp {
     }
   }
 
-  private static void validateMultipartToken(String value, String description) {
-    if (value == null || value.contains("\r") || value.contains("\n")) {
-      throw new IllegalArgumentException(description + " must not be null or contain line breaks");
-    }
-  }
-
-  private static String escapeQuoted(String value) {
-    return value.replace("\\", "\\\\").replace("\"", "\\\"");
+  /**
+   * Escape a multipart field name or filename for a quoted header parameter,
+   * following the WHATWG multipart/form-data encoding: LF, CR and double
+   * quote become %0A, %0D and %22.
+   */
+  static String escapeMultipartName(String value) {
+    return value.replace("\n", "%0A").replace("\r", "%0D").replace("\"", "%22");
   }
 
   /**

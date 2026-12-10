@@ -6,7 +6,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.HashMap;
@@ -100,11 +102,12 @@ public class SerpApi {
    *
    * <p>The returned {@code image_id} can be supplied to engines that support
    * uploaded images, such as Google Lens. Uploaded images expire after 10
-   * minutes. Supported formats are JPG/JPEG, PNG, and WebP, up to 500 KB.</p>
+   * minutes. Supported formats are JPG/JPEG, PNG, and WebP, up to 500 KB.
+   * The file is uploaded under its own name, for example {@code photo.png}.</p>
    *
    * @param image local image path
    * @return response containing the temporary {@code image_id}
-   * @throws SerpApiException wraps backend or connection errors
+   * @throws SerpApiException if the file cannot be read, or on a backend or connection error
    */
   public JsonObject uploadImage(Path image) throws SerpApiException {
     return uploadImage(image, null);
@@ -112,59 +115,117 @@ public class SerpApi {
 
   /**
    * Upload an image with additional multipart form fields. A custom
-   * {@code api_key} in {@code parameter} overrides the constructor API key.
+   * {@code api_key} or {@code source} in {@code parameter} overrides the
+   * constructor value.
    *
    * @param image local image path
-   * @param parameter additional Image API fields
+   * @param parameter additional Image API fields, may be null
    * @return response containing the temporary {@code image_id}
-   * @throws SerpApiException wraps backend or connection errors
+   * @throws SerpApiException if the file cannot be read, or on a backend or connection error
    */
   public JsonObject uploadImage(Path image, Map<String, String> parameter) throws SerpApiException {
     if (image == null) {
       throw new IllegalArgumentException("image must not be null");
     }
+    byte[] data;
     try {
-      return uploadImage(Files.readAllBytes(image), parameter);
+      data = Files.readAllBytes(image);
+    } catch (NoSuchFileException e) {
+      throw new SerpApiException("image file not found: " + image);
     } catch (IOException e) {
       throw new SerpApiException(e);
     }
+    Path filename = image.getFileName();
+    return uploadImage(data, filename == null ? null : filename.toString(), parameter);
   }
 
   /**
-   * Upload raw image data to the Image API.
+   * Upload raw image data to the Image API, under the filename {@code image}.
    *
    * @param image raw image data
    * @return response containing the temporary {@code image_id}
    * @throws SerpApiException wraps backend or connection errors
    */
   public JsonObject uploadImage(byte[] image) throws SerpApiException {
-    return uploadImage(image, null);
+    return uploadImage(image, null, null);
   }
 
   /**
-   * Upload raw image data with additional multipart form fields. A custom
-   * {@code api_key} in {@code parameter} overrides the constructor API key.
+   * Upload raw image data with additional multipart form fields, under the
+   * filename {@code image}. A custom {@code api_key} or {@code source} in
+   * {@code parameter} overrides the constructor value.
    *
    * @param image raw image data
-   * @param parameter additional Image API fields
+   * @param parameter additional Image API fields, may be null
    * @return response containing the temporary {@code image_id}
    * @throws SerpApiException wraps backend or connection errors
    */
   public JsonObject uploadImage(byte[] image, Map<String, String> parameter)
       throws SerpApiException {
+    return uploadImage(image, null, parameter);
+  }
+
+  /**
+   * Upload raw image data under the given filename, for example
+   * {@code photo.png}. Directory components are dropped, and a null or empty
+   * filename is uploaded as {@code image}. A custom {@code api_key} or
+   * {@code source} in {@code parameter} overrides the constructor value.
+   *
+   * @param image raw image data
+   * @param filename uploaded file name, may be null
+   * @param parameter additional Image API fields, may be null
+   * @return response containing the temporary {@code image_id}
+   * @throws SerpApiException wraps backend or connection errors
+   */
+  public JsonObject uploadImage(byte[] image, String filename, Map<String, String> parameter)
+      throws SerpApiException {
     if (image == null) {
       throw new IllegalArgumentException("image must not be null");
     }
     Map<String, String> form = new HashMap<>();
-    if (this.parameter.containsKey("api_key")) {
-      form.put("api_key", this.parameter.get("api_key"));
+    // The Image API takes no search parameters: only the key and the caller's
+    // source are carried over from the constructor.
+    for (String key : new String[] {"api_key", "source"}) {
+      if (this.parameter.containsKey(key)) {
+        form.put(key, this.parameter.get(key));
+      }
     }
     if (parameter != null) {
       form.putAll(parameter);
     }
+    return parseJson(this.client.postMultipart("/image", form, image, baseName(filename)));
+  }
 
-    this.client.path = "/image";
-    return parseJson(this.client.postMultipart(form, image));
+  /**
+   * Upload an image read from a stream under the given filename, like
+   * {@link #uploadImage(byte[], String, Map)}. The stream is read to the end
+   * but not closed.
+   *
+   * @param image image stream
+   * @param filename uploaded file name, may be null
+   * @param parameter additional Image API fields, may be null
+   * @return response containing the temporary {@code image_id}
+   * @throws SerpApiException if the stream cannot be read, or on a backend or connection error
+   */
+  public JsonObject uploadImage(InputStream image, String filename, Map<String, String> parameter)
+      throws SerpApiException {
+    if (image == null) {
+      throw new IllegalArgumentException("image must not be null");
+    }
+    try {
+      return uploadImage(image.readAllBytes(), filename, parameter);
+    } catch (IOException e) {
+      throw new SerpApiException(e);
+    }
+  }
+
+  // Last path segment of filename, with either separator, or null when none is left.
+  private static String baseName(String filename) {
+    if (filename == null) {
+      return null;
+    }
+    String name = filename.substring(Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\')) + 1);
+    return name.isEmpty() ? null : name;
   }
 
   /***
