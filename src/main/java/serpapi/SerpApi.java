@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -237,10 +238,13 @@ public class SerpApi {
    */
   public JsonArray location(Map<String, String> parameter) throws SerpApiException {
     String content = get("/locations.json", "json", parameter);
-    JsonElement element = gson.fromJson(content, JsonElement.class);
+    JsonElement element = parseElement(content);
     // An error is reported as an object, where a successful call returns an array.
     if (element.isJsonObject() && element.getAsJsonObject().has("error")) {
       this.client.triggerSerpApiException(content);
+    }
+    if (!element.isJsonArray()) {
+      throw invalidResponse(content);
     }
     return element.getAsJsonArray();
   }
@@ -288,7 +292,10 @@ public class SerpApi {
   }
 
   private JsonObject parseJson(String content) throws SerpApiException {
-    JsonElement element = gson.fromJson(content, JsonElement.class);
+    JsonElement element = parseElement(content);
+    if (!element.isJsonObject()) {
+      throw invalidResponse(content);
+    }
     JsonObject result = element.getAsJsonObject();
     // SerpApi reports some failures in the body of an HTTP 200 response, so the
     // status code alone is not enough to tell success from failure.
@@ -296,6 +303,25 @@ public class SerpApi {
       this.client.triggerSerpApiException(content);
     }
     return result;
+  }
+
+  // Parse a response body, raising SerpApiException instead of a Gson or null
+  // pointer exception when an HTTP 200 body is empty or not JSON.
+  private static JsonElement parseElement(String content) throws SerpApiException {
+    JsonElement element;
+    try {
+      element = gson.fromJson(content, JsonElement.class);
+    } catch (JsonParseException e) {
+      throw invalidResponse(content);
+    }
+    if (element == null || element.isJsonNull()) {
+      throw invalidResponse(content);
+    }
+    return element;
+  }
+
+  private static SerpApiException invalidResponse(String content) {
+    return new SerpApiException("invalid response format: " + SerpApiHttp.snippet(content));
   }
 
   /***

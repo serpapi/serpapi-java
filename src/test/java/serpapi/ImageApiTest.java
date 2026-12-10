@@ -303,7 +303,8 @@ public class ImageApiTest {
         new SerpApi(defaults).uploadImage(new byte[] {1});
         fail("expected SerpApiException");
       } catch (SerpApiException e) {
-        assertEquals("invalid response format: <html>Bad gateway</html>", e.getMessage());
+        assertEquals("invalid response format: <html>Bad gateway</html> (HTTP 502 from POST "
+            + SerpApiHttp.BACKEND + "/image)", e.getMessage());
         assertFalse(e.getMessage().contains("secret-key"));
       }
     }

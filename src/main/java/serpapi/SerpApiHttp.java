@@ -86,16 +86,7 @@ public class SerpApiHttp {
       requestBuilder.header("Content-Type", "application/json");
     }
 
-    try {
-      HttpResponse<String> response = httpClient.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
-      
-      if (response.statusCode() != 200) {
-        triggerSerpApiException(response.body());
-      }
-      return response.body();
-    } catch (IOException | InterruptedException e) {
-      throw new SerpApiException(e);
-    }
+    return send(requestBuilder);
   }
 
   /**
@@ -154,26 +145,91 @@ public class SerpApiHttp {
     parts.add(HttpRequest.BodyPublishers.ofByteArray(
         ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8)));
 
-    URI uri = URI.create(BACKEND + path);
-    HttpRequest request = HttpRequest.newBuilder()
-        .uri(uri)
+    HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
+        .uri(URI.create(BACKEND + path))
         .timeout(Duration.ofMillis(httpReadTimeout))
         .header("Content-Type", "multipart/form-data; boundary=" + boundary)
-        .POST(HttpRequest.BodyPublishers.concat(parts.toArray(new HttpRequest.BodyPublisher[0])))
-        .build();
+        .POST(HttpRequest.BodyPublishers.concat(parts.toArray(new HttpRequest.BodyPublisher[0])));
+    return send(requestBuilder);
+  }
 
+  /**
+   * Send a request with the library User-Agent and return the response body.
+   * Every request goes through here, so GET and multipart POST share the
+   * status check and the error format.
+   *
+   * @param requestBuilder request to send
+   * @return HTTP response body of a 2xx response
+   * @throws SerpApiException on a non-2xx response or a connection failure
+   */
+  private String send(HttpRequest.Builder requestBuilder) throws SerpApiException {
+    HttpRequest request = requestBuilder.header("User-Agent", userAgent()).build();
+    HttpResponse<String> response;
     try {
-      HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() != 200) {
-        triggerSerpApiException(response.body());
-      }
-      return response.body();
+      response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     } catch (IOException e) {
       throw new SerpApiException(e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new SerpApiException(e);
     }
+    int status = response.statusCode();
+    if (status < 200 || status >= 300) {
+      throw httpError(request, status, response.body());
+    }
+    return response.body();
+  }
+
+  /**
+   * Build the error for a non-2xx response: the server's JSON {@code error}
+   * message when there is one, otherwise a body snippet, followed by the HTTP
+   * status, method and URL with the {@code api_key} value redacted.
+   */
+  private static SerpApiException httpError(HttpRequest request, int status, String body) {
+    String detail = null;
+    try {
+      JsonObject element = gson.fromJson(body, JsonObject.class);
+      if (element != null && element.has("error")) {
+        detail = element.get("error").getAsString();
+      }
+    } catch (RuntimeException e) {
+      // not a JSON object carrying an error message: fall back to the body
+    }
+    if (detail == null) {
+      detail = "invalid response format: " + snippet(body);
+    }
+    return new SerpApiException(detail + " (HTTP " + status + " from " + request.method() + " "
+        + redact(request.uri().toString()) + ")");
+  }
+
+  /**
+   * Replace the value of every {@code api_key} query parameter in url with
+   * {@code REDACTED}, so error messages and logs never expose the key.
+   */
+  static String redact(String url) {
+    return url.replaceAll("([?&]api_key=)[^&#]*", "$1REDACTED");
+  }
+
+  /**
+   * Shorten a response body for an error message: at most 200 characters,
+   * and {@code <empty body>} when there is nothing to show.
+   */
+  static String snippet(String body) {
+    if (body == null || body.isEmpty()) {
+      return "<empty body>";
+    }
+    return body.length() <= 200 ? body : body.substring(0, 200) + "...";
+  }
+
+  /**
+   * User-Agent sent with every request, for example
+   * {@code serpapi-java/1.3.0 java/21.0.5 (Linux; amd64)}: the library
+   * version, the Java runtime and the platform, so SerpApi can report library
+   * usage.
+   */
+  static String userAgent() {
+    return "serpapi-java/" + VERSION + " java/" + System.getProperty("java.version")
+        + " (" + System.getProperty("os.name") + "; " + System.getProperty("os.arch") + ")";
   }
 
   /**
@@ -196,7 +252,7 @@ public class SerpApiHttp {
       JsonObject element = gson.fromJson(content, JsonObject.class);
       errorMessage = element.get("error").getAsString();
     } catch (Exception e) {
-      throw new SerpApiException("invalid response format: " + content);
+      throw new SerpApiException("invalid response format: " + snippet(content));
     }
     throw new SerpApiException(errorMessage);
   }
