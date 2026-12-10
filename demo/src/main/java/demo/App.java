@@ -15,7 +15,11 @@ import java.util.regex.Pattern;
 
 class App { 
     public static void main(String[] args) { 
-        String apiKey = "token here"; 
+        String apiKey = System.getenv("SERPAPI_KEY");
+        if (apiKey == null || apiKey.isBlank()) {
+            System.err.println("SERPAPI_KEY environment variable must be set.");
+            System.exit(1);
+        }
         String engine = "google"; 
         System.out.println("Using Offical Java Library"); 
         Map<String, String> auth = new HashMap<>(); 
