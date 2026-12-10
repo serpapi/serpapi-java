@@ -19,7 +19,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.serpapi:serpapi-java:1.2.0'
+    implementation 'com.github.serpapi:serpapi-java:1.3.0'
 }
 ```
 
@@ -85,7 +85,7 @@ class App {
 
 - Asynchronous searches for submitting non-blocking jobs and retrieving completed results from the Search Archive API
 - Search results stored as a [Gson](https://github.com/google/gson) for JSON and returns responses as Gson `JsonObject` / `JsonArray` with `search`, token-efficient Markdown with `md`, or raw search-engine HTML with `html`
-- SDK methods for the [Location API](https://serpapi.com/locations-api), [Search Archive API](https://serpapi.com/search-archive-api), and [Account API](https://serpapi.com/account-api)
+- SDK methods for the [Location API](https://serpapi.com/locations-api), [Search Archive API](https://serpapi.com/search-archive-api), [Image API](https://serpapi.com/image-api), and [Account API](https://serpapi.com/account-api)
 
 ## Response Formats
 
@@ -301,6 +301,39 @@ try {
 Source code: [src/test/java/serpapi/example/GoogleLensTest.java](https://github.com/serpapi/serpapi-java/blob/master/src/test/java/serpapi/example/GoogleLensTest.java)
 
 [See Google Lens image upload documentation](https://serpapi.com/google-lens-upload-an-image)
+
+#### Image API
+
+Upload a JPG/JPEG, PNG, or WebP image (up to 500 KB) to use with supported search engines.
+
+```java
+Map<String, String> auth = new HashMap<>();
+auth.put("api_key", System.getenv("SERPAPI_KEY"));
+SerpApi client = new SerpApi(auth);
+
+JsonObject upload = client.uploadImage(Path.of("/path/to/image.png"));
+
+Map<String, String> parameter = new HashMap<>();
+parameter.put("engine", "google_lens");
+parameter.put("image_id", upload.get("image_id").getAsString());
+JsonObject results = client.search(parameter);
+```
+
+A file is uploaded under its own name (here `image.png`). To upload in-memory data or a stream, pass the filename yourself; without one, the upload is named `image`:
+
+```java
+JsonObject fromBytes = client.uploadImage(imageBytes, "photo.png", null);
+
+try (InputStream in = Files.newInputStream(Path.of("/path/to/photo.png"))) {
+    JsonObject fromStream = client.uploadImage(in, "photo.png", null);
+}
+```
+
+The last argument is an optional `Map<String, String>` of extra form fields, such as an `api_key` that overrides the client's for this call. The constructor's `api_key`, and its `source` if you set one, are sent with the upload; other client parameters such as `engine` are not.
+
+Uploaded image IDs expire after 10 minutes. See the [Image API documentation](https://serpapi.com/image-api).
+
+> `client.uploadImage(...)` is new as of `serpapi-java` **1.3.0** - make sure your `build.gradle` dependency is at least that version
 
 ### Google Trends
 
@@ -539,7 +572,7 @@ If you are upgrading from the legacy [`google-search-results-java`](https://gith
 implementation 'com.github.serpapi:google-search-results-java:2.0.0'
 
 // after
-implementation 'com.github.serpapi:serpapi-java:1.2.0'
+implementation 'com.github.serpapi:serpapi-java:1.3.0'
 ```
 
 ### Class and method renames

@@ -41,4 +41,4 @@ Build (use the wrapper):
 ./gradlew build
 ```
 
-The main library JAR is under build/libs/ (for example serpapi-1.1.0.jar, name follows version in build.gradle). Copy it into your project’s lib/ directory if you are not using Maven/Gradle dependency resolution.
+The main library JAR is under build/libs/ (for example serpapi-1.3.0.jar, name follows version in build.gradle). Copy it into your project’s lib/ directory if you are not using Maven/Gradle dependency resolution.
