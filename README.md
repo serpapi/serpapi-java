@@ -19,7 +19,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.serpapi:serpapi-java:1.2.0'
+    implementation 'com.github.serpapi:serpapi-java:1.3.0'
 }
 ```
 
@@ -572,7 +572,7 @@ If you are upgrading from the legacy [`google-search-results-java`](https://gith
 implementation 'com.github.serpapi:google-search-results-java:2.0.0'
 
 // after
-implementation 'com.github.serpapi:serpapi-java:1.2.0'
+implementation 'com.github.serpapi:serpapi-java:1.3.0'
 ```
 
 ### Class and method renames

@@ -26,7 +26,7 @@ public class SerpApiHttp {
   /**
    * current API version
    */
-  public static String VERSION = "1.2.0";
+  public static String VERSION = "1.3.0";
 
   /**
    * backend service
