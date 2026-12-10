@@ -8,7 +8,6 @@ bin/
 data.json
 demo/libs/*.jar
 derive.rb
-gradlew.bat
 switch_java.sh
 .DS_Store
 .vscode/
