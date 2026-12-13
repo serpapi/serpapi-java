@@ -27,7 +27,7 @@ public class ErrorResponseTest {
     }
 
     @Override
-    public String get(Map<String, String> parameter) {
+    public String get(String path, Map<String, String> parameter) {
       return body;
     }
   }
