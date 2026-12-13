@@ -56,13 +56,28 @@ public class SerpApiHttp {
   }
 
   /***
-   * Returns HTTP response content as a raw String
+   * Returns HTTP response content as a raw String, using the current path
    *
    * @param parameter user client parameters
    * @return http response body
    * @throws SerpApiException wraps error message
    */
   public String get(Map<String, String> parameter) throws SerpApiException {
+    return get(this.path, parameter);
+  }
+
+  /***
+   * Returns HTTP response content as a raw String
+   *
+   * The path is passed per call, so concurrent requests to different
+   * endpoints on a shared client do not overwrite each other's path.
+   *
+   * @param path backend HTTP path, such as {@code /search}
+   * @param parameter user client parameters
+   * @return http response body
+   * @throws SerpApiException wraps error message
+   */
+  public String get(String path, Map<String, String> parameter) throws SerpApiException {
     String query;
     try {
       query = ParameterStringBuilder.getParamsString(parameter);
