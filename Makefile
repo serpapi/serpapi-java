@@ -35,6 +35,7 @@ doc:
 
 # Create a release using GitHub
 release: doc build
+	./gradlew checkVersionReferences
 	@echo "drag drop file"
 	open build/libs/
 	open build/distributions/

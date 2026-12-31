@@ -32,6 +32,8 @@ public class GoogleReverseImageTest {
     parameter.put("image_url", "https://i.imgur.com/5bGzZi7.jpg");
     JsonObject results = client.search(parameter);
     assertNotNull(results);
+    assertTrue("image_results missing or empty, keys: " + results.keySet(),
+        results.has("image_results") && results.getAsJsonArray("image_results").size() > 0);
   }
 
 }
