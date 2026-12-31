@@ -60,12 +60,16 @@ public class SerpApiHttp {
   }
 
   /***
-   * Returns HTTP response content as a raw String, using the current path
+   * Returns HTTP response content as a raw String, using the path given to the constructor
    *
    * @param parameter user client parameters
    * @return http response body
    * @throws SerpApiException wraps error message
+   * @deprecated {@link SerpApi} no longer calls this method, so a subclass that
+   *     overrides only this one is skipped. Call or override
+   *     {@link #get(String, Map)} instead, which takes the path per request.
    */
+  @Deprecated
   public String get(Map<String, String> parameter) throws SerpApiException {
     return get(this.path, parameter);
   }
