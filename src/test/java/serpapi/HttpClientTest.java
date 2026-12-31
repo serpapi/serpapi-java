@@ -28,6 +28,7 @@ public class HttpClientTest {
   private volatile int status;
   private volatile String reply;
   private volatile String userAgent;
+  private volatile String requestPath;
 
   @Before
   public void startServer() throws Exception {
@@ -36,6 +37,7 @@ public class HttpClientTest {
     server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
     server.createContext("/", exchange -> {
       userAgent = exchange.getRequestHeaders().getFirst("User-Agent");
+      requestPath = exchange.getRequestURI().getPath();
       exchange.getRequestBody().readAllBytes();
       byte[] bytes = reply.getBytes(StandardCharsets.UTF_8);
       exchange.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
@@ -96,6 +98,18 @@ public class HttpClientTest {
     reply = "{\"image_id\":\"local\"}";
     client().uploadImage(new byte[] {1});
     assertEquals(SerpApiHttp.userAgent(), userAgent);
+  }
+
+  @Test
+  @SuppressWarnings("deprecation")
+  public void deprecatedGetStillUsesThePathField() throws Exception {
+    SerpApiHttp http = new SerpApiHttp("/account.json");
+    http.get(new HashMap<>());
+    assertEquals("/account.json", requestPath);
+
+    http.path = "/locations.json";
+    http.get(new HashMap<>());
+    assertEquals("/locations.json", requestPath);
   }
 
   @Test

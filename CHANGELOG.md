@@ -8,7 +8,7 @@ Behavior changes (searches included):
 - Concurrent requests on one shared `SerpApi` instance no longer overwrite each other's endpoint: the path is passed per call, so `client.path` keeps its constructor value instead of showing the last endpoint used.
 
 Breaking changes:
-- `SerpApi` now calls `SerpApiHttp.get(String path, Map)`. A subclass of `SerpApiHttp` that overrides only `get(Map)` is no longer called; override `get(String path, Map)` instead. `get(Map)` still works when called directly, but is deprecated.
+- `SerpApi` now calls `SerpApiHttp.get(String path, Map)`. A subclass of `SerpApiHttp` that overrides only `get(Map)` is no longer called; override `get(String path, Map)` instead. `get(Map)` and the `path` field it reads still work when used directly, but both are deprecated.
 
 **1.2.0** (latest) — Add markdown support, improve error handling if corrupt data received
 

@@ -123,6 +123,7 @@ public class ImageApiTest {
   }
 
   @Test
+  @SuppressWarnings("deprecation") // reads SerpApiHttp.path
   public void uploadDoesNotChangeSharedClientPath() throws Exception {
     RecordingHttp http = new RecordingHttp();
     client(http).uploadImage(new byte[] {1});
@@ -221,6 +222,7 @@ public class ImageApiTest {
   }
 
   @Test
+  @SuppressWarnings("deprecation") // reads SerpApiHttp.path
   public void httpClientSendsMultipartBody() throws Exception {
     try (LocalServer server = new LocalServer()) {
       // The client's own path is /search: postMultipart must use the path it is given.

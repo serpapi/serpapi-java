@@ -39,8 +39,13 @@ public class SerpApiHttp {
   private static Gson gson = new Gson();
 
   /**
-   * current backend HTTP path
+   * HTTP path used by {@link #get(Map)}
+   *
+   * @deprecated {@link SerpApi} passes the path on each call, and no longer
+   *     reads or updates this field: it does not show the last endpoint used.
+   *     Pass the path to {@link #get(String, Map)} instead.
    */
+  @Deprecated
   public String path;
 
   /**

@@ -18,6 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
 
@@ -42,6 +43,7 @@ public class PathRoutingTest {
   private final AtomicInteger received = new AtomicInteger();
   private final AtomicInteger misrouted = new AtomicInteger();
   private final AtomicInteger callerErrors = new AtomicInteger();
+  private final AtomicReference<Throwable> firstCallerError = new AtomicReference<>();
 
   @Before
   public void startLocalBackend() throws Exception {
@@ -125,11 +127,13 @@ public class PathRoutingTest {
     start.countDown();
     assertTrue("caller threads did not finish in time", finished.await(60, TimeUnit.SECONDS));
 
-    assertEquals("every call should reach the server", THREADS * CALLS_PER_THREAD, received.get());
     assertEquals("requests reached the wrong endpoint", 0, misrouted.get());
     // A misrouted call also fails client side, because the response has the
     // shape of the wrong endpoint. Nothing should have failed here.
-    assertEquals("calls failed client side", 0, callerErrors.get());
+    if (firstCallerError.get() != null) {
+      throw new AssertionError(callerErrors.get() + " calls failed client side", firstCallerError.get());
+    }
+    assertEquals("every call should reach the server", THREADS * CALLS_PER_THREAD, received.get());
   }
 
   /**
@@ -157,6 +161,7 @@ public class PathRoutingTest {
       }
     } catch (Throwable e) {
       callerErrors.incrementAndGet();
+      firstCallerError.compareAndSet(null, e);
     }
   }
 
