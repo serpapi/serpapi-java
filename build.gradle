@@ -20,7 +20,7 @@ jacocoTestReport {
 base {
     archivesName = 'serpapi'
 }
-version = '1.2.0'
+// version is set in gradle.properties
 group = 'com.github.serpapi'
 
 java {
@@ -91,3 +91,27 @@ wrapper {
     gradleVersion = "9.1.0"
     distributionType = Wrapper.DistributionType.ALL
 }
+
+// Fail when an install snippet in README.md names a version other than gradle.properties.
+def checkVersionReferences = tasks.register('checkVersionReferences') {
+    group = 'verification'
+    description = 'Checks that README.md install snippets use the version in gradle.properties.'
+    def readme = layout.projectDirectory.file('README.md')
+    def expected = project.version.toString()
+    inputs.file(readme)
+    inputs.property('version', expected)
+    doLast {
+        def text = readme.asFile.text
+        def found = []
+        (text =~ /com\.github\.serpapi:serpapi-java:([\w.\-]+)/).each { found << it[1] }
+        (text =~ /<artifactId>serpapi-java<\/artifactId>\s*<version>([^<]+)<\/version>/).each { found << it[1] }
+        if (found.isEmpty()) {
+            throw new GradleException("README.md: no serpapi-java install snippet found")
+        }
+        def stale = found.findAll { it != expected }
+        if (!stale.isEmpty()) {
+            throw new GradleException("README.md install snippets use ${stale.unique()} but gradle.properties has version=${expected}")
+        }
+    }
+}
+tasks.named('check') { dependsOn checkVersionReferences }
