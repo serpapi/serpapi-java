@@ -21,13 +21,15 @@ public class MarkdownApiTest {
    */
   private static class RecordingHttp extends SerpApiHttp {
     Map<String, String> recorded;
+    String recordedPath;
 
     RecordingHttp() {
       super("/search");
     }
 
     @Override
-    public String get(Map<String, String> parameter) {
+    public String get(String path, Map<String, String> parameter) {
+      this.recordedPath = path;
       this.recorded = parameter;
       return "## Search results\n\n1. [Coffee](https://example.com)\n";
     }
@@ -45,7 +47,7 @@ public class MarkdownApiTest {
 
     assertEquals("md", http.recorded.get("output"));
     assertEquals("coffee", http.recorded.get("q"));
-    assertEquals("/search", http.path);
+    assertEquals("/search", http.recordedPath);
     assertTrue(content.startsWith("## Search results"));
   }
 

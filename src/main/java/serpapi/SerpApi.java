@@ -343,9 +343,6 @@ public class SerpApi {
    * @throws SerpApiException wraps backend error message
    */
   public String get(String path, String output, Map<String, String> parameter) throws SerpApiException {
-    // Update path for the client
-    this.client.path = path;
-
     // create HTTP query
     Map<String, String> query = new HashMap<>();
 
@@ -368,7 +365,7 @@ public class SerpApi {
     // Set output format
     query.put("output", output);
 
-    return this.client.get(query);
+    return this.client.get(path, query);
   }
 
 }

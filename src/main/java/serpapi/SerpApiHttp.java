@@ -39,8 +39,13 @@ public class SerpApiHttp {
   private static Gson gson = new Gson();
 
   /**
-   * current backend HTTP path
+   * HTTP path used by {@link #get(Map)}
+   *
+   * @deprecated {@link SerpApi} passes the path on each call, and no longer
+   *     reads or updates this field: it does not show the last endpoint used.
+   *     Pass the path to {@link #get(String, Map)} instead.
    */
+  @Deprecated
   public String path;
 
   /**
@@ -60,13 +65,32 @@ public class SerpApiHttp {
   }
 
   /***
-   * Returns HTTP response content as a raw String
+   * Returns HTTP response content as a raw String, using the path given to the constructor
    *
    * @param parameter user client parameters
    * @return http response body
    * @throws SerpApiException wraps error message
+   * @deprecated {@link SerpApi} no longer calls this method, so a subclass that
+   *     overrides only this one is skipped. Call or override
+   *     {@link #get(String, Map)} instead, which takes the path per request.
    */
+  @Deprecated
   public String get(Map<String, String> parameter) throws SerpApiException {
+    return get(this.path, parameter);
+  }
+
+  /***
+   * Returns HTTP response content as a raw String
+   *
+   * The path is passed per call, so concurrent requests to different
+   * endpoints on a shared client do not overwrite each other's path.
+   *
+   * @param path backend HTTP path, such as {@code /search}
+   * @param parameter user client parameters
+   * @return http response body
+   * @throws SerpApiException wraps error message
+   */
+  public String get(String path, Map<String, String> parameter) throws SerpApiException {
     String query;
     try {
       query = ParameterStringBuilder.getParamsString(parameter);

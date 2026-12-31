@@ -21,13 +21,15 @@ public class HtmlApiTest {
    */
   private static class RecordingHttp extends SerpApiHttp {
     Map<String, String> recorded;
+    String recordedPath;
 
     RecordingHttp() {
       super("/search");
     }
 
     @Override
-    public String get(Map<String, String> parameter) {
+    public String get(String path, Map<String, String> parameter) {
+      this.recordedPath = path;
       this.recorded = parameter;
       return "<html><body>coffee</body></html>";
     }
@@ -45,7 +47,7 @@ public class HtmlApiTest {
 
     assertEquals("html", http.recorded.get("output"));
     assertEquals("coffee", http.recorded.get("q"));
-    assertEquals("/search", http.path);
+    assertEquals("/search", http.recordedPath);
     assertTrue(content.startsWith("<html>"));
   }
 }
