@@ -19,8 +19,7 @@ public class GooglePlayTest {
   @Test
   public void search() throws SerpApiException {
     // skip test if no api_key provided
-    if(System.getenv("SERPAPI_KEY") == null)
-      return;
+    LiveTest.assumeApiKey();
 
     // setup serpapi client
     Map<String, String> auth = new HashMap<>();

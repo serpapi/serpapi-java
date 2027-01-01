@@ -17,9 +17,7 @@ public class SearchApiTest {
   @Test
   public void search() throws SerpApiException, InterruptedException {
     // skip test if no api_key provided
-    if(System.getenv("SERPAPI_KEY") == null) {
-      fail("SERPAPI_KEY is not set");
-    }
+    LiveTest.assumeApiKey();
 
     Map<String, String> auth = new HashMap<>();
     auth.put("api_key", System.getenv("SERPAPI_KEY"));

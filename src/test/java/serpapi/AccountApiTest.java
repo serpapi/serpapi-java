@@ -19,9 +19,7 @@ public class AccountApiTest {
 
   @Test
   public void account() throws Exception {
-    if (System.getenv("SERPAPI_KEY") == null) {
-     fail("SERPAPI_KEY is not set");
-    }
+    LiveTest.assumeApiKey();
 
     Map<String, String> parameter = new HashMap<String, String>();
     parameter.put("api_key", System.getenv("SERPAPI_KEY"));

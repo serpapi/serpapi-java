@@ -20,9 +20,7 @@ public class LocationApiTest {
 
   @Test
   public void location() throws Exception {
-    if(System.getenv("SERPAPI_KEY") == null) {
-      fail("SERPAPI_KEY is not set");
-    }
+    LiveTest.assumeApiKey();
 
     SerpApi serpapi = new SerpApi();
 
