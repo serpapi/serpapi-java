@@ -21,9 +21,12 @@ We use JUnit, GitHub Actions (see workflow), and Gradle.
 Run the full test suite locally (integration tests call the live API when a key is present):
 
 ```bash
-export SERPAPI_KEY='your_key'   # optional: without it, many tests skip; some tests require the key and will fail if unset
+export SERPAPI_KEY='your_key'   # optional: without it, every test that calls the live API is skipped
 ./gradlew test
 ```
+
+CI has no key on pull requests from forks, because GitHub does not share secrets with them, so it skips the live tests there.
+Before merging one, run the tests locally with a key.
 
 README.md is maintained by hand. When you change an example under `src/test/java/serpapi/example/`, update its snippet in README.md too.
 

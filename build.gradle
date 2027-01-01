@@ -40,7 +40,7 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.9.0'
     
     // Use JUnit test framework
-    testImplementation 'junit:junit:4.3'
+    testImplementation 'junit:junit:4.13.2'
 
     // Mockito
     testImplementation 'org.mockito:mockito-core:3.6.28'

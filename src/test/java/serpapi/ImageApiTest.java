@@ -22,7 +22,7 @@ import static org.junit.Assert.*;
  * Test SerpApi.uploadImage() and the multipart request behind it.
  *
  * Most tests are offline: they stub the HTTP client or run a local HTTP
- * server. The tests ending in "Live" call serpapi.com and return early
+ * server. The tests ending in "Live" call serpapi.com and are skipped
  * without SERPAPI_KEY.
  */
 public class ImageApiTest {
@@ -436,10 +436,7 @@ public class ImageApiTest {
   // The Image API is free: this test spends no search credit.
   @Test
   public void uploadImageLive() throws Exception {
-    if (System.getenv("SERPAPI_KEY") == null) {
-      System.out.println("skip uploadImageLive: SERPAPI_KEY is not set");
-      return;
-    }
+    LiveTest.assumeApiKey();
     Map<String, String> auth = new HashMap<>();
     auth.put("api_key", System.getenv("SERPAPI_KEY"));
     SerpApi client = new SerpApi(auth);
@@ -464,10 +461,7 @@ public class ImageApiTest {
   // This test spends one search credit.
   @Test
   public void uploadImageGoogleLensLive() throws Exception {
-    if (System.getenv("SERPAPI_KEY") == null) {
-      System.out.println("skip uploadImageGoogleLensLive: SERPAPI_KEY is not set");
-      return;
-    }
+    LiveTest.assumeApiKey();
     Map<String, String> auth = new HashMap<>();
     auth.put("api_key", System.getenv("SERPAPI_KEY"));
     SerpApi client = new SerpApi(auth);

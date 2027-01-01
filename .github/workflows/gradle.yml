@@ -27,6 +27,13 @@ jobs:
       uses: gradle/actions/setup-gradle@v3
     - name: check version references
       run: ./gradlew checkVersionReferences
+    # Live tests skip themselves without a key. Only pull requests from forks may run without one.
+    - name: require the API key
+      if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+      run: |
+        [ -n "$SERPAPI_KEY" ] || { echo "::error::The SERPAPI_KEY secret is empty, so every live test would be skipped."; exit 1; }
+      env:
+        SERPAPI_KEY: ${{secrets.SERPAPI_KEY}}
     - name: test
       run: ./gradlew test
       env:
